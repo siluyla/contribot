@@ -18,18 +18,6 @@ const denied = () =>
 const alreadyHandled = () =>
   notice("Already Handled", "This request has already been reviewed.", COLOR.warn);
 
-function panelEmbed() {
-  return notice(
-    "Contributor Registration",
-    "Apply for contributor access to the private repository.\n\n" +
-      "1. Select **Register** and enter your GitHub username.\n" +
-      "2. Review the GitHub profile shown and confirm it belongs to you.\n" +
-      "3. Your request is sent to the maintainers for review.\n" +
-      "4. After approval you receive a repository invitation, the contributor role and a direct message.",
-    COLOR.info,
-  );
-}
-
 function profileEmbed(user, title, description, color) {
   const created = Math.floor(new Date(user.created_at).getTime() / 1000);
   const fields = [
@@ -84,7 +72,6 @@ module.exports = {
   internalError,
   denied,
   alreadyHandled,
-  panelEmbed,
   profileEmbed,
   reviewEmbed,
   contributorsEmbed,

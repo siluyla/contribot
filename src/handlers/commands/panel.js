@@ -1,14 +1,14 @@
 const { COLOR } = require("../../constants");
 const { isAdmin } = require("../../utils/permissions");
 const { reply } = require("../../utils/reply");
-const { notice, denied, panelEmbed } = require("../../ui/embeds");
-const { registerRow } = require("../../ui/components");
+const { notice, denied } = require("../../ui/embeds");
+const { panelMessage } = require("../../ui/panel");
 
 async function panel(interaction, ctx) {
   if (!isAdmin(interaction, ctx.cfg.adminRole)) return reply(interaction, denied());
   const channel = interaction.options.getChannel("channel") || interaction.channel;
   try {
-    await channel.send({ embeds: [panelEmbed()], components: [registerRow()] });
+    await channel.send(panelMessage(ctx.cfg));
   } catch (err) {
     ctx.logger.error("post panel:", err);
     return reply(

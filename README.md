@@ -4,7 +4,8 @@ Contribot is a Discord bot that manages contributor access to a private GitHub r
 
 ## Features
 
-- Registration panel with a modal form for GitHub username, motivation and links
+- Registration panel built with Components V2, showing the process, requirements and what applicants receive
+- Modal form for GitHub username, motivation and links
 - GitHub profile preview with an explicit ownership confirmation before submission
 - Reviewer channel with Accept and Reject buttons, rejection reasons and decision logging
 - Automatic GitHub collaborator invitation with a configurable permission level
@@ -101,7 +102,7 @@ src/
   services/                  GitHub client, role service, throttling, eligibility, review helpers
   handlers/commands/         slash command handlers and definitions
   handlers/components/       button and modal handlers
-  ui/                        embeds, buttons and modals
+  ui/                        panel, embeds, buttons and modals
   utils/                     text, permissions, replies, logging, errors, time
 test/                        unit tests
 ```

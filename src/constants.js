@@ -33,6 +33,17 @@ const GITHUB_URL_PREFIXES = Object.freeze([
   "github.com/",
 ]);
 const EPHEMERAL = MessageFlags.Ephemeral;
+const COMPONENTS_V2 = MessageFlags.IsComponentsV2;
+const PANEL_THUMBNAIL =
+  "https://raw.githubusercontent.com/siluyla/.github/refs/heads/main/profile/lula.webp";
+const PERMISSION_LABEL = Object.freeze({
+  pull: "Read",
+  triage: "Triage",
+  push: "Write",
+  maintain: "Maintain",
+  admin: "Admin",
+});
+const INVITATION_DAYS = 7;
 
 const ID = Object.freeze({
   register: "register",
@@ -58,5 +69,9 @@ module.exports = {
   LOGIN_PATTERN,
   GITHUB_URL_PREFIXES,
   EPHEMERAL,
+  COMPONENTS_V2,
+  PANEL_THUMBNAIL,
+  PERMISSION_LABEL,
+  INVITATION_DAYS,
   ID,
 };

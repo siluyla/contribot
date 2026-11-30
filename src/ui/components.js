@@ -20,11 +20,6 @@ function textRow({ id, label, style, required, minLength = 0, maxLength, placeho
   return new ActionRowBuilder().addComponents(input);
 }
 
-const registerRow = () =>
-  new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(ID.register).setLabel("Register").setStyle(ButtonStyle.Primary),
-  );
-
 const draftRow = (id) =>
   new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -98,4 +93,4 @@ const rejectModal = (id) =>
       }),
     );
 
-module.exports = { registerRow, draftRow, reviewButtons, registerModal, rejectModal };
+module.exports = { draftRow, reviewButtons, registerModal, rejectModal };
