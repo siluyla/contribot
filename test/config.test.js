@@ -29,3 +29,10 @@ test("loadConfig rejects invalid permission", () => {
 test("loadConfig can disable role management", () => {
   assert.equal(loadConfig({ ...base, MANAGE_CONTRIBUTOR_ROLE: "false" }).manageRole, false);
 });
+
+test("loadConfig reads the sync interval and falls back on invalid values", () => {
+  assert.equal(loadConfig(base).syncIntervalMinutes, 60);
+  assert.equal(loadConfig({ ...base, SYNC_INTERVAL_MINUTES: "15" }).syncIntervalMinutes, 15);
+  assert.equal(loadConfig({ ...base, SYNC_INTERVAL_MINUTES: "0" }).syncIntervalMinutes, 0);
+  assert.equal(loadConfig({ ...base, SYNC_INTERVAL_MINUTES: "x" }).syncIntervalMinutes, 60);
+});

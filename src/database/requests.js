@@ -33,6 +33,7 @@ function createRequestRepository(db) {
     listApproved: db.prepare(
       "SELECT * FROM requests WHERE status = ? ORDER BY updated_at DESC LIMIT ?",
     ),
+    allApproved: db.prepare("SELECT * FROM requests WHERE status = ? ORDER BY id ASC"),
     countApproved: db.prepare("SELECT COUNT(*) AS count FROM requests WHERE status = ?"),
     deleteDraftById: db.prepare(
       "DELETE FROM requests WHERE id = ? AND discord_id = ? AND status = ?",
@@ -83,6 +84,8 @@ function createRequestRepository(db) {
       statements.markRemoved.run(STATUS.removed, nowSeconds(), login, STATUS.approved).changes,
 
     listApproved: (limit) => statements.listApproved.all(STATUS.approved, limit),
+
+    allApproved: () => statements.allApproved.all(STATUS.approved),
 
     countApproved: () => statements.countApproved.get(STATUS.approved).count,
 

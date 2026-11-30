@@ -66,3 +66,31 @@ test("removeCollaborator requires a 204 response", async () => {
     mock.restore();
   }
 });
+
+test("isCollaborator maps 204 and 404 and rejects other statuses", async () => {
+  const mock = mockFetch([{ status: 204 }, { status: 404 }, { status: 403, body: "no" }]);
+  try {
+    const client = createGithubClient(cfg);
+    assert.equal(await client.isCollaborator("a"), true);
+    assert.equal(await client.isCollaborator("a"), false);
+    await assert.rejects(client.isCollaborator("a"), /status 403/);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("listInvitations collects lowercase logins and fails on errors", async () => {
+  const mock = mockFetch([
+    { status: 200, body: JSON.stringify([{ invitee: { login: "Alice" } }, { invitee: null }]) },
+    { status: 403, body: "forbidden" },
+  ]);
+  try {
+    const client = createGithubClient(cfg);
+    const invited = await client.listInvitations();
+    assert.deepEqual([...invited], ["alice"]);
+    assert.match(mock.calls[0].url, /\/invitations\?per_page=100&page=1$/);
+    await assert.rejects(client.listInvitations(), /status 403/);
+  } finally {
+    mock.restore();
+  }
+});

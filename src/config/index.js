@@ -34,6 +34,12 @@ function loadConfig(env = process.env) {
     hours = 24;
   }
 
+  let syncMinutes = Number.parseInt(envOr(env, "SYNC_INTERVAL_MINUTES", "60"), 10);
+  if (!Number.isInteger(syncMinutes) || syncMinutes < 0) {
+    logger.warn("invalid SYNC_INTERVAL_MINUTES, using 60");
+    syncMinutes = 60;
+  }
+
   const config = {
     discordToken: required("DISCORD_TOKEN"),
     githubToken: required("GITHUB_TOKEN"),
@@ -45,6 +51,7 @@ function loadConfig(env = process.env) {
     permission: envOr(env, "GITHUB_PERMISSION", "push").toLowerCase(),
     dbPath: envOr(env, "DB_PATH", "data/contributors.db"),
     cooldownSeconds: hours * 3600,
+    syncIntervalMinutes: syncMinutes,
     manageRole: envBool(env, "MANAGE_CONTRIBUTOR_ROLE", true),
     contributorRoleId: envOr(env, "CONTRIBUTOR_ROLE_ID", ""),
     contributorRoleName: envOr(env, "CONTRIBUTOR_ROLE_NAME", "Contributor"),

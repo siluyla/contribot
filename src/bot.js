@@ -13,6 +13,7 @@ function createBot(ctx) {
     try {
       await ready.application.commands.set(commandDefinitions(), cfg.guildId || undefined);
       logger.info("bot is running");
+      ctx.sync.start(ready);
     } catch (err) {
       logger.error("register commands:", err);
       process.exit(1);
@@ -31,6 +32,7 @@ function createBot(ctx) {
   async function shutdown() {
     logger.info("shutting down");
     clearInterval(purge);
+    ctx.sync.stop();
     await client.destroy();
     db.close();
     process.exit(0);

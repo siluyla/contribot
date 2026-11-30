@@ -15,6 +15,7 @@ Contribot is a Discord bot that manages contributor access to a private GitHub r
 - One active request per Discord user and per GitHub account, enforced in the database
 - Recovery of interrupted requests after a restart
 - Contributors can leave on their own with `/leave`
+- Automatic cleanup that needs no privileged intents: access is removed for members who left the server, and requests are freed when an invitation expired or was declined
 - Administrator commands to post the panel, list contributors and remove access
 
 ## Commands
@@ -83,6 +84,15 @@ Use a fine-grained token with repository Administration read and write access, o
 | `CONTRIBUTOR_ROLE_ID`     | No       |                        | Existing role to use as the contributor role                   |
 | `CONTRIBUTOR_ROLE_NAME`   | No       | `Contributor`          | Role looked up or created when no ID is set                    |
 
+## Automatic cleanup
+
+The bot never listens for member events, so no privileged intents are needed. Every `SYNC_INTERVAL_MINUTES` it checks each approved contributor through the normal APIs:
+
+- If the member is no longer in the server, their repository access is removed and a notice is posted in the review channel.
+- If the GitHub account is neither a collaborator nor holding a pending invitation, for example because the invitation expired or was declined, the request is marked removed, the role is taken away and the user is told they can apply again.
+
+Removals therefore happen within one interval instead of instantly. Nothing is removed when GitHub cannot be reached or the token cannot read repository invitations. Set `GUILD_ID` so the bot always knows which server to check.
+
 ## Docker
 
 ```bash
@@ -101,7 +111,7 @@ src/
   constants.js               statuses, colors, limits, custom ids
   config/                    environment loading and validation
   database/                  SQLite connection, schema and request repository
-  services/                  GitHub client, role service, access revocation, throttling, eligibility, review helpers
+  services/                  GitHub client, role service, access revocation, periodic sync, throttling, eligibility, review helpers
   handlers/commands/         slash command handlers and definitions
   handlers/components/       button and modal handlers
   ui/                        panel, embeds, buttons and modals

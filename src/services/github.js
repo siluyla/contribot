@@ -4,6 +4,7 @@ const { truncate } = require("../utils/text");
 const { GITHUB_TIMEOUT_MS, GITHUB_MAX_BODY } = require("../constants");
 
 const API_ROOT = "https://api.github.com";
+const INVITATION_MAX_PAGES = 20;
 
 function createGithubClient(cfg) {
   async function once(method, path, payload) {
@@ -69,6 +70,28 @@ function createGithubClient(cfg) {
       if (status === 201) return true;
       if (status === 204) return false;
       throw failure(status, body);
+    },
+
+    async isCollaborator(login) {
+      const { status, body } = await request("GET", collaboratorPath(login));
+      if (status === 204) return true;
+      if (status === 404) return false;
+      throw failure(status, body);
+    },
+
+    async listInvitations() {
+      const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/invitations`;
+      const invited = new Set();
+      for (let page = 1; page <= INVITATION_MAX_PAGES; page++) {
+        const { status, body } = await request("GET", `${base}?per_page=100&page=${page}`);
+        if (status !== 200) throw failure(status, body);
+        const rows = JSON.parse(body);
+        for (const row of rows) {
+          if (row.invitee && row.invitee.login) invited.add(row.invitee.login.toLowerCase());
+        }
+        if (rows.length < 100) break;
+      }
+      return invited;
     },
 
     async removeCollaborator(login) {

@@ -3,6 +3,7 @@ const { openDatabase } = require("./database/connection");
 const { createRequestRepository } = require("./database/requests");
 const { createGithubClient } = require("./services/github");
 const { createRoleService } = require("./services/roles");
+const { createSyncService } = require("./services/sync");
 const { createThrottle } = require("./services/throttle");
 const logger = require("./utils/logger");
 
@@ -15,7 +16,7 @@ function createContext(env = process.env) {
   if (recovered > 0) logger.info(`returned ${recovered} interrupted request(s) to pending`);
   repo.purgeDrafts();
 
-  return {
+  const ctx = {
     cfg,
     db,
     repo,
@@ -24,6 +25,8 @@ function createContext(env = process.env) {
     throttle: createThrottle(),
     logger,
   };
+  ctx.sync = createSyncService(ctx);
+  return ctx;
 }
 
 module.exports = { createContext, loadEnvFile };
