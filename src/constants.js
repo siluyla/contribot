@@ -53,6 +53,8 @@ const ID = Object.freeze({
   reviewAccept: "review_accept",
   reviewReject: "review_reject",
   rejectModal: "reject_modal",
+  leaveConfirm: "leave_confirm",
+  leaveCancel: "leave_cancel",
 });
 
 module.exports = {

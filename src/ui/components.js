@@ -32,6 +32,18 @@ const draftRow = (id) =>
       .setStyle(ButtonStyle.Secondary),
   );
 
+const leaveRow = (id) =>
+  new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`${ID.leaveConfirm}:${id}`)
+      .setLabel("Remove my access")
+      .setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId(`${ID.leaveCancel}:${id}`)
+      .setLabel("Cancel")
+      .setStyle(ButtonStyle.Secondary),
+  );
+
 const reviewButtons = (id) => [
   new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -93,4 +105,4 @@ const rejectModal = (id) =>
       }),
     );
 
-module.exports = { draftRow, reviewButtons, registerModal, rejectModal };
+module.exports = { draftRow, leaveRow, reviewButtons, registerModal, rejectModal };

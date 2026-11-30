@@ -34,6 +34,10 @@ function commandDefinitions() {
           .setRequired(true),
       ),
     new SlashCommandBuilder()
+      .setName("leave")
+      .setDescription("Give up your contributor access to the private repository")
+      .setContexts(InteractionContextType.Guild),
+    new SlashCommandBuilder()
       .setName("contributors")
       .setDescription("List approved contributors")
       .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)

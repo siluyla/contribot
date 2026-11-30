@@ -9,46 +9,57 @@ const {
   TextDisplayBuilder,
   ThumbnailBuilder,
 } = require("discord.js");
-const {
-  COLOR,
-  COMPONENTS_V2,
-  ID,
-  INVITATION_DAYS,
-  PANEL_THUMBNAIL,
-  PERMISSION_LABEL,
-} = require("../constants");
+const { COLOR, COMPONENTS_V2, ID, INVITATION_DAYS, PANEL_THUMBNAIL } = require("../constants");
 
 const text = (content) => new TextDisplayBuilder().setContent(content);
 const divider = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
 
-function requirements(cfg) {
-  const lines = [
-    "- A personal GitHub account, organization accounts are not accepted",
-    "- One GitHub account per Discord user",
-    "- A short description of what you want to contribute",
-  ];
-  if (cfg.cooldownSeconds > 0) {
-    const hours = Math.round(cfg.cooldownSeconds / 3600);
-    lines.push(`- After a rejection you can apply again in ${hours} hour${hours === 1 ? "" : "s"}`);
-  }
-  return lines.join("\n");
-}
+const WHY =
+  "## Why is the source code private?\n" +
+  "The source code of **lula** is private. It is not open source and it is not meant to be seen, " +
+  "copied or reused outside of the team. Access is given only to people the maintainers trust, " +
+  "so every request is reviewed by hand. Approval is not guaranteed and can take some time.";
 
-function benefits(cfg) {
-  const level = PERMISSION_LABEL[cfg.permission] || cfg.permission;
-  const lines = [
-    `- **${level}** access to **${cfg.owner}/${cfg.repo}** only, no other repositories`,
-    `- A repository invitation by email, valid for ${INVITATION_DAYS} days`,
-  ];
-  if (cfg.manageRole) lines.push(`- The **${cfg.contributorRoleName}** role on this server`);
-  return lines.join("\n");
+const RULES =
+  "## Rules for contributors\n" +
+  "- **Do not leak the source code.** No sharing, reposting, publishing or sending it to anyone, " +
+  "and no uploading it or your forks to public places\n" +
+  "- **Keep secrets private.** Never commit tokens, keys or private configuration, and never ask others for them\n" +
+  "- **Do not reuse the code** in your own projects without permission from the maintainers\n" +
+  "- **Do not share your access** with anyone\n" +
+  "- **Work through pull requests** and follow the maintainers' instructions\n\n" +
+  "You can leave at any time with `/leave`. These rules still apply after you leave.";
+
+const CONSEQUENCES =
+  "## If the rules are broken\n" +
+  "Your access is removed immediately and you may be banned from the server. " +
+  "Reapplying is not guaranteed.\n\n" +
+  "By pressing **Register** you confirm that you have read and agree to these rules.";
+
+function beforeApplying(cfg) {
+  const rejected =
+    cfg.cooldownSeconds > 0
+      ? "Empty or copied requests may be rejected, and you can apply again after a cooldown."
+      : "Empty or copied requests may be rejected.";
+  const invitation = `a GitHub invitation by email that expires after ${INVITATION_DAYS} days`;
+  const approved = cfg.manageRole
+    ? `${invitation}, the **${cfg.contributorRoleName}** role here, and a direct message from the bot`
+    : `${invitation} and a direct message from the bot`;
+  return (
+    "## Before you apply\n" +
+    "You need a personal GitHub account, and each Discord user can register only one. " +
+    "Be honest about what you want to contribute and include links to your previous work if you have any. " +
+    `${rejected} Once approved, you get ${approved}, so keep your direct messages open.`
+  );
 }
 
 function panelMessage(cfg) {
   const header = new SectionBuilder()
     .addTextDisplayComponents(
       text("## Contributor Registration"),
-      text(`Apply for contributor access to **${cfg.owner}/${cfg.repo}**.`),
+      text(
+        `Apply for contributor access to **${cfg.owner}/${cfg.repo}**. This does not give access to any other repository.`,
+      ),
     )
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(PANEL_THUMBNAIL));
 
@@ -60,19 +71,13 @@ function panelMessage(cfg) {
     .setAccentColor(COLOR.info)
     .addSectionComponents(header)
     .addSeparatorComponents(divider())
-    .addTextDisplayComponents(
-      text(
-        "### How it works\n" +
-          "1. Select **Register** and enter your GitHub username\n" +
-          "2. Confirm the GitHub profile shown belongs to you\n" +
-          "3. The maintainers review your request\n" +
-          "4. You receive a direct message with the decision",
-      ),
-    )
+    .addTextDisplayComponents(text(WHY))
     .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(`### Before you apply\n${requirements(cfg)}`))
+    .addTextDisplayComponents(text(beforeApplying(cfg)))
     .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(`### What you get\n${benefits(cfg)}`))
+    .addTextDisplayComponents(text(RULES))
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(text(CONSEQUENCES))
     .addSeparatorComponents(divider())
     .addActionRowComponents(button);
 

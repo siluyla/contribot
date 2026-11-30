@@ -24,6 +24,16 @@ test("draft lifecycle moves through approval and removal", () => {
   assert.equal(repo.countApproved(), 0);
 });
 
+test("approvedForDiscord returns only approved requests", () => {
+  const { repo } = setup();
+  const id = repo.createDraft("1", "ada", user, "reason", "");
+  repo.transition(id, STATUS.draft, STATUS.pending);
+  assert.equal(repo.approvedForDiscord("1"), undefined);
+  repo.transition(id, STATUS.pending, STATUS.approved, "9");
+  assert.equal(repo.approvedForDiscord("1").github_login, "octocat");
+  assert.equal(repo.approvedForDiscord("2"), undefined);
+});
+
 test("only one active request per discord user", () => {
   const { repo } = setup();
   const first = repo.createDraft("1", "ada", user, "reason", "");

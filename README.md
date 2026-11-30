@@ -4,7 +4,7 @@ Contribot is a Discord bot that manages contributor access to a private GitHub r
 
 ## Features
 
-- Registration panel built with Components V2, showing the process, requirements and what applicants receive
+- Registration panel built with Components V2, explaining why the code is private, the application requirements and the contributor rules
 - Modal form for GitHub username, motivation and links
 - GitHub profile preview with an explicit ownership confirmation before submission
 - Reviewer channel with Accept and Reject buttons, rejection reasons and decision logging
@@ -14,16 +14,18 @@ Contribot is a Discord bot that manages contributor access to a private GitHub r
 - Reapply cooldown after a rejection
 - One active request per Discord user and per GitHub account, enforced in the database
 - Recovery of interrupted requests after a restart
+- Contributors can leave on their own with `/leave`
 - Administrator commands to post the panel, list contributors and remove access
 
 ## Commands
 
-| Command                     | Access         | Description                                       |
-| --------------------------- | -------------- | ------------------------------------------------- |
-| `/contribution`             | Everyone       | Open the registration flow                        |
-| `/panel [channel]`          | Administrators | Post the registration panel                       |
-| `/contributors`             | Administrators | List approved contributors                        |
-| `/remove <github_username>` | Administrators | Remove repository access and the contributor role |
+| Command                     | Access         | Description                                             |
+| --------------------------- | -------------- | ------------------------------------------------------- |
+| `/contribution`             | Everyone       | Open the registration flow                              |
+| `/panel [channel]`          | Administrators | Post the registration panel                             |
+| `/contributors`             | Administrators | List approved contributors                              |
+| `/leave`                    | Contributors   | Give up your own repository access and contributor role |
+| `/remove <github_username>` | Administrators | Remove repository access and the contributor role       |
 
 Administrators are members with the Discord Administrator permission or the role set in `ADMIN_ROLE_ID`.
 
@@ -99,7 +101,7 @@ src/
   constants.js               statuses, colors, limits, custom ids
   config/                    environment loading and validation
   database/                  SQLite connection, schema and request repository
-  services/                  GitHub client, role service, throttling, eligibility, review helpers
+  services/                  GitHub client, role service, access revocation, throttling, eligibility, review helpers
   handlers/commands/         slash command handlers and definitions
   handlers/components/       button and modal handlers
   ui/                        panel, embeds, buttons and modals

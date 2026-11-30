@@ -21,6 +21,9 @@ function createRequestRepository(db) {
       "UPDATE requests SET status = ?, reviewer_id = ?, reject_reason = ?, updated_at = ? WHERE id = ? AND status = ?",
     ),
     setReviewMessage: db.prepare("UPDATE requests SET review_message_id = ? WHERE id = ?"),
+    approvedForDiscord: db.prepare(
+      "SELECT * FROM requests WHERE discord_id = ? AND status = ? ORDER BY id DESC LIMIT 1",
+    ),
     approvedByLogin: db.prepare(
       "SELECT * FROM requests WHERE LOWER(github_login) = LOWER(?) AND status = ? ORDER BY id DESC LIMIT 1",
     ),
@@ -70,6 +73,9 @@ function createRequestRepository(db) {
       statements.transition.run(to, reviewer, reason, nowSeconds(), id, from).changes === 1,
 
     setReviewMessage: (id, messageId) => statements.setReviewMessage.run(messageId, id),
+
+    approvedForDiscord: (discordId) =>
+      statements.approvedForDiscord.get(discordId, STATUS.approved),
 
     approvedByLogin: (login) => statements.approvedByLogin.get(login, STATUS.approved),
 
