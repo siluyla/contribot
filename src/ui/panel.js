@@ -37,7 +37,7 @@ function requirements(cfg) {
 function benefits(cfg) {
   const level = PERMISSION_LABEL[cfg.permission] || cfg.permission;
   const lines = [
-    `- **${level}** access to the private repository`,
+    `- **${level}** access to **${cfg.owner}/${cfg.repo}** only, no other repositories`,
     `- A repository invitation by email, valid for ${INVITATION_DAYS} days`,
   ];
   if (cfg.manageRole) lines.push(`- The **${cfg.contributorRoleName}** role on this server`);
@@ -48,7 +48,7 @@ function panelMessage(cfg) {
   const header = new SectionBuilder()
     .addTextDisplayComponents(
       text("## Contributor Registration"),
-      text("Apply for contributor access to the private repository."),
+      text(`Apply for contributor access to **${cfg.owner}/${cfg.repo}**.`),
     )
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(PANEL_THUMBNAIL));
 

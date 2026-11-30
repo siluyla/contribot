@@ -21,6 +21,12 @@ test("panel uses components v2 and contains the register button", () => {
   assert.match(dump(loadConfig(env)), /"custom_id":"register"/);
 });
 
+test("panel names the repository and limits access to it", () => {
+  const json = dump(loadConfig(env));
+  assert.match(json, /owner\/repo/);
+  assert.match(json, /only, no other repositories/);
+});
+
 test("panel reflects permission, role and cooldown settings", () => {
   const json = dump(loadConfig({ ...env, GITHUB_PERMISSION: "triage", CONTRIBUTOR_ROLE_NAME: "Builder" }));
   assert.match(json, /Triage/);
