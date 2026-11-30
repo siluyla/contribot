@@ -32,12 +32,12 @@ function createRoleService(cfg) {
     enabled: cfg.manageRole,
 
     async grant(guild, userId) {
-      if (!cfg.manageRole) return "disabled";
+      if (!cfg.manageRole) return { status: "disabled", name: "" };
       const role = await resolveRole(guild);
       const member = await guild.members.fetch(userId);
-      if (member.roles.cache.has(role.id)) return "already";
+      if (member.roles.cache.has(role.id)) return { status: "already", name: role.name };
       await member.roles.add(role, REASON_GRANT);
-      return "granted";
+      return { status: "granted", name: role.name };
     },
 
     async revoke(guild, userId) {

@@ -28,7 +28,9 @@ test("panel names the repository and limits access to it", () => {
 });
 
 test("panel reflects permission, role and cooldown settings", () => {
-  const json = dump(loadConfig({ ...env, GITHUB_PERMISSION: "triage", CONTRIBUTOR_ROLE_NAME: "Builder" }));
+  const json = dump(
+    loadConfig({ ...env, GITHUB_PERMISSION: "triage", CONTRIBUTOR_ROLE_NAME: "Builder" }),
+  );
   assert.match(json, /Triage/);
   assert.match(json, /Builder/);
   assert.match(json, /24 hours/);

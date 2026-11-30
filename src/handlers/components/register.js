@@ -54,13 +54,21 @@ async function registerSubmit(interaction, ctx) {
     if (err.code === "not_user") {
       return editResponse(
         interaction,
-        notice("Unsupported Account", "Only personal GitHub accounts can be registered.", COLOR.danger),
+        notice(
+          "Unsupported Account",
+          "Only personal GitHub accounts can be registered.",
+          COLOR.danger,
+        ),
       );
     }
     logger.error("fetch github user:", err);
     return editResponse(
       interaction,
-      notice("GitHub Unavailable", "GitHub could not be reached. Please try again shortly.", COLOR.danger),
+      notice(
+        "GitHub Unavailable",
+        "GitHub could not be reached. Please try again shortly.",
+        COLOR.danger,
+      ),
     );
   }
 

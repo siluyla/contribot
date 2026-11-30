@@ -8,17 +8,17 @@ const { notice, denied, alreadyHandled } = require("../../ui/embeds");
 const { rejectModal } = require("../../ui/components");
 
 async function grantRole(interaction, ctx, request) {
-  if (!ctx.roles.enabled) return "disabled";
+  if (!ctx.roles.enabled) return { status: "disabled", name: "" };
   try {
     const guild = await resolveGuild(interaction);
     return await ctx.roles.grant(guild, request.discord_id);
   } catch (err) {
     ctx.logger.error("grant role:", err);
-    return "failed";
+    return { status: "failed", name: "" };
   }
 }
 
-function approvalMessage(cfg, request, invited, roleResult) {
+function approvalMessage(cfg, request, invited, role) {
   const repository = `${cfg.owner}/${cfg.repo}`;
   let description = `Your GitHub account **${request.github_login}** already has access to **${repository}**.`;
   if (invited) {
@@ -26,8 +26,8 @@ function approvalMessage(cfg, request, invited, roleResult) {
       `An invitation to **${repository}** was sent to the GitHub account **${request.github_login}**.\n\n` +
       `Accept it from your email or at https://github.com/${repository}/invitations. The invitation expires after 7 days.`;
   }
-  if (roleResult === "granted" || roleResult === "already") {
-    description += `\n\nYou have been given the **${cfg.contributorRoleName}** role.`;
+  if (role.status === "granted" || role.status === "already") {
+    description += `\n\nYou have been given the **${role.name}** role.`;
   }
   return notice("Contributor Request Approved", description, COLOR.success);
 }
@@ -72,10 +72,18 @@ async function reviewAccept(interaction, ctx, id) {
     logger.error("approve:", err);
   }
 
-  const roleResult = await grantRole(interaction, ctx, request);
-  await finalizeReview(ctx, interaction.client, request, "Approved", COLOR.success, reviewer.id, "");
+  const role = await grantRole(interaction, ctx, request);
+  await finalizeReview(
+    ctx,
+    interaction.client,
+    request,
+    "Approved",
+    COLOR.success,
+    reviewer.id,
+    "",
+  );
 
-  if (roleResult === "failed") {
+  if (role.status === "failed") {
     await followup(
       interaction,
       notice(
@@ -90,7 +98,7 @@ async function reviewAccept(interaction, ctx, id) {
     ctx,
     interaction.client,
     request.discord_id,
-    approvalMessage(cfg, request, invited, roleResult),
+    approvalMessage(cfg, request, invited, role),
   );
 }
 
@@ -120,7 +128,15 @@ async function rejectSubmit(interaction, ctx, id) {
     return editResponse(interaction, alreadyHandled());
   }
 
-  await finalizeReview(ctx, interaction.client, request, "Rejected", COLOR.danger, reviewer.id, reason);
+  await finalizeReview(
+    ctx,
+    interaction.client,
+    request,
+    "Rejected",
+    COLOR.danger,
+    reviewer.id,
+    reason,
+  );
 
   let description = "Your contributor request was not approved.";
   if (reason) description += `\n\n**Reason:** ${reason}`;

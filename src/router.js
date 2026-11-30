@@ -31,7 +31,8 @@ function createRouter(ctx) {
     } catch (err) {
       ctx.logger.error("interaction error:", err);
       try {
-        if (interaction.deferred || interaction.replied) await followup(interaction, internalError());
+        if (interaction.deferred || interaction.replied)
+          await followup(interaction, internalError());
         else if (interaction.isRepliable()) await reply(interaction, internalError());
       } catch (replyErr) {
         ctx.logger.error("error reply:", replyErr);

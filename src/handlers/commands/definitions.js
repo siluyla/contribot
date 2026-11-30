@@ -28,7 +28,10 @@ function commandDefinitions() {
       .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
       .setContexts(InteractionContextType.Guild)
       .addStringOption((option) =>
-        option.setName("github_username").setDescription("GitHub username to remove").setRequired(true),
+        option
+          .setName("github_username")
+          .setDescription("GitHub username to remove")
+          .setRequired(true),
       ),
     new SlashCommandBuilder()
       .setName("contributors")

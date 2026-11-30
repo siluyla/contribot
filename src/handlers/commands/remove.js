@@ -11,7 +11,10 @@ async function remove(interaction, ctx) {
 
   const login = normalizeLogin(interaction.options.getString("github_username", true));
   if (!LOGIN_PATTERN.test(login)) {
-    return reply(interaction, notice("Invalid Username", "Enter a valid GitHub username.", COLOR.danger));
+    return reply(
+      interaction,
+      notice("Invalid Username", "Enter a valid GitHub username.", COLOR.danger),
+    );
   }
 
   await interaction.deferReply({ flags: EPHEMERAL });
@@ -48,10 +51,12 @@ async function remove(interaction, ctx) {
     try {
       const guild = await resolveGuild(interaction);
       const result = await roles.revoke(guild, record.discord_id);
-      if (result === "revoked") roleNote = `\n\nThe contributor role was removed from <@${record.discord_id}>.`;
+      if (result === "revoked")
+        roleNote = `\n\nThe contributor role was removed from <@${record.discord_id}>.`;
     } catch (err) {
       logger.error("revoke role:", err);
-      roleNote = "\n\nThe contributor role could not be removed. Check the bot role position and permissions.";
+      roleNote =
+        "\n\nThe contributor role could not be removed. Check the bot role position and permissions.";
     }
   }
 

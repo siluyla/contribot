@@ -18,11 +18,11 @@ Contribot is a Discord bot that manages contributor access to a private GitHub r
 
 ## Commands
 
-| Command | Access | Description |
-| --- | --- | --- |
-| `/contribution` | Everyone | Open the registration flow |
-| `/panel [channel]` | Administrators | Post the registration panel |
-| `/contributors` | Administrators | List approved contributors |
+| Command                     | Access         | Description                                       |
+| --------------------------- | -------------- | ------------------------------------------------- |
+| `/contribution`             | Everyone       | Open the registration flow                        |
+| `/panel [channel]`          | Administrators | Post the registration panel                       |
+| `/contributors`             | Administrators | List approved contributors                        |
 | `/remove <github_username>` | Administrators | Remove repository access and the contributor role |
 
 Administrators are members with the Discord Administrator permission or the role set in `ADMIN_ROLE_ID`.
@@ -65,21 +65,21 @@ Use a fine-grained token with repository Administration read and write access, o
 
 ## Configuration
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `DISCORD_TOKEN` | Yes | | Bot token |
-| `GITHUB_TOKEN` | Yes | | GitHub token used to invite and remove collaborators |
-| `GITHUB_OWNER` | Yes | | Owner of the private repository |
-| `GITHUB_REPO` | Yes | | Name of the private repository |
-| `REVIEW_CHANNEL_ID` | Yes | | Channel where requests are reviewed |
-| `ADMIN_ROLE_ID` | No | | Role allowed to review besides Administrators |
-| `GUILD_ID` | No | | Register commands for one server instantly instead of globally |
-| `GITHUB_PERMISSION` | No | `push` | One of `pull`, `triage`, `push`, `maintain`, `admin` |
-| `DB_PATH` | No | `data/contributors.db` | SQLite database location |
-| `REAPPLY_COOLDOWN_HOURS` | No | `24` | Wait time after a rejection, `0` disables it |
-| `MANAGE_CONTRIBUTOR_ROLE` | No | `true` | Assign and remove the contributor role |
-| `CONTRIBUTOR_ROLE_ID` | No | | Existing role to use as the contributor role |
-| `CONTRIBUTOR_ROLE_NAME` | No | `Contributor` | Role looked up or created when no ID is set |
+| Variable                  | Required | Default                | Description                                                    |
+| ------------------------- | -------- | ---------------------- | -------------------------------------------------------------- |
+| `DISCORD_TOKEN`           | Yes      |                        | Bot token                                                      |
+| `GITHUB_TOKEN`            | Yes      |                        | GitHub token used to invite and remove collaborators           |
+| `GITHUB_OWNER`            | Yes      |                        | Owner of the private repository                                |
+| `GITHUB_REPO`             | Yes      |                        | Name of the private repository                                 |
+| `REVIEW_CHANNEL_ID`       | Yes      |                        | Channel where requests are reviewed                            |
+| `ADMIN_ROLE_ID`           | No       |                        | Role allowed to review besides Administrators                  |
+| `GUILD_ID`                | No       |                        | Register commands for one server instantly instead of globally |
+| `GITHUB_PERMISSION`       | No       | `push`                 | One of `pull`, `triage`, `push`, `maintain`, `admin`           |
+| `DB_PATH`                 | No       | `data/contributors.db` | SQLite database location                                       |
+| `REAPPLY_COOLDOWN_HOURS`  | No       | `24`                   | Wait time after a rejection, `0` disables it                   |
+| `MANAGE_CONTRIBUTOR_ROLE` | No       | `true`                 | Assign and remove the contributor role                         |
+| `CONTRIBUTOR_ROLE_ID`     | No       |                        | Existing role to use as the contributor role                   |
+| `CONTRIBUTOR_ROLE_NAME`   | No       | `Contributor`          | Role looked up or created when no ID is set                    |
 
 ## Docker
 
@@ -111,6 +111,8 @@ test/                        unit tests
 
 ```bash
 npm test
+npm run format
+npm run check
 ```
 
 ## Security

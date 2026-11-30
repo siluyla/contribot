@@ -62,7 +62,8 @@ function contributorsEmbed(rows, total, cfg) {
   const lines = rows.map(
     (row) => `<@${row.discord_id}> - [${row.github_login}](https://github.com/${row.github_login})`,
   );
-  const description = lines.length > 0 ? lines.join("\n") : "No contributors have been approved yet.";
+  const description =
+    lines.length > 0 ? lines.join("\n") : "No contributors have been approved yet.";
   const footer = `${total} contributor${total === 1 ? "" : "s"} in ${cfg.owner}/${cfg.repo}`;
   return notice("Contributors", description, COLOR.info).setFooter({ text: footer });
 }
