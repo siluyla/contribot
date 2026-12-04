@@ -4,7 +4,7 @@ const { commandDefinitions } = require("./handlers/commands");
 const { createRouter } = require("./router");
 
 function createBot(ctx) {
-  const { cfg, repo, db, logger } = ctx;
+  const { cfg, requests, db, logger } = ctx;
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
   client.on(Events.InteractionCreate, createRouter(ctx));
@@ -22,7 +22,7 @@ function createBot(ctx) {
 
   const purge = setInterval(() => {
     try {
-      repo.purgeDrafts();
+      requests.purgeDrafts();
     } catch (err) {
       logger.error("purge drafts:", err);
     }

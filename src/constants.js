@@ -9,6 +9,17 @@ const STATUS = Object.freeze({
   removed: "removed",
 });
 
+const INSTALLATION_STATUS = Object.freeze({
+  active: "active",
+  suspended: "suspended",
+  removed: "removed",
+});
+
+const ACCESS_STATE = Object.freeze({
+  ok: "ok",
+  inaccessible: "inaccessible",
+});
+
 const ACTIVE_STATUSES = Object.freeze([STATUS.pending, STATUS.processing, STATUS.approved]);
 const ACTIVE_SQL = `(${ACTIVE_STATUSES.map((status) => `'${status}'`).join(",")})`;
 
@@ -59,6 +70,8 @@ const ID = Object.freeze({
 
 module.exports = {
   STATUS,
+  INSTALLATION_STATUS,
+  ACCESS_STATE,
   ACTIVE_STATUSES,
   ACTIVE_SQL,
   COLOR,

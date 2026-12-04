@@ -3,6 +3,9 @@ const { isAdmin } = require("../../utils/permissions");
 const { normalizeLogin } = require("../../utils/text");
 const { reply, editResponse } = require("../../utils/reply");
 const { revokeAccess } = require("../../services/access");
+const { selectRepository, label } = require("../../services/scope");
+const { failureNotice } = require("../failure");
+const { githubFailure } = require("../../ui/problems");
 const { notice, denied } = require("../../ui/embeds");
 
 function roleNote(result, record) {
@@ -16,8 +19,17 @@ function roleNote(result, record) {
 }
 
 async function remove(interaction, ctx) {
-  const { cfg, repo, logger } = ctx;
+  const { cfg, requests, logger } = ctx;
   if (!isAdmin(interaction, cfg.adminRole)) return reply(interaction, denied());
+
+  let repository;
+  try {
+    repository = selectRepository(ctx, interaction, interaction.options.getString("repository"));
+  } catch (err) {
+    const embed = failureNotice(err);
+    if (!embed) throw err;
+    return reply(interaction, embed);
+  }
 
   const login = normalizeLogin(interaction.options.getString("github_username", true));
   if (!LOGIN_PATTERN.test(login)) {
@@ -31,31 +43,24 @@ async function remove(interaction, ctx) {
 
   let record;
   try {
-    record = repo.approvedByLogin(login);
+    record = requests.approvedByLogin(repository.id, login);
   } catch (err) {
     logger.error("lookup contributor:", err);
   }
 
   let result;
   try {
-    result = await revokeAccess(ctx, interaction, login, record);
+    result = await revokeAccess(ctx, interaction.client, repository, login, record);
   } catch (err) {
     logger.error("remove collaborator:", err);
-    return editResponse(
-      interaction,
-      notice(
-        "Removal Failed",
-        "GitHub rejected the request. Check the bot token permissions and the username.",
-        COLOR.danger,
-      ),
-    );
+    return editResponse(interaction, githubFailure("Removal Failed", err));
   }
 
   return editResponse(
     interaction,
     notice(
       "Contributor Removed",
-      `**${login}** no longer has access to ${cfg.owner}/${cfg.repo}.${roleNote(result, record)}`,
+      `**${login}** no longer has access to ${label(repository)}.${roleNote(result, record)}`,
       COLOR.success,
     ),
   );
