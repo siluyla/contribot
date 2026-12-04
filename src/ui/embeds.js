@@ -15,6 +15,9 @@ const internalError = () =>
 const denied = () =>
   notice("Permission Denied", "Only administrators can use this action.", COLOR.danger);
 
+const wrongServer = () =>
+  notice("Not Available", "This bot is not available in this server.", COLOR.danger);
+
 const alreadyHandled = () =>
   notice("Already Handled", "This request has already been reviewed.", COLOR.warn);
 
@@ -46,9 +49,10 @@ function profileEmbed(user, title, description, color) {
   return embed;
 }
 
-function reviewEmbed(request, user) {
+function reviewEmbed(request, user, repository) {
   const embed = profileEmbed(user, `Contributor Request #${request.id}`, "", COLOR.warn);
   embed.addFields(
+    { name: "Repository", value: `${repository.owner}/${repository.name}` },
     { name: "Discord", value: `<@${request.discord_id}> (${request.discord_tag})` },
     { name: "Motivation", value: truncate(request.reason, 1000) },
   );
@@ -58,22 +62,84 @@ function reviewEmbed(request, user) {
   return embed.setFooter({ text: `Request ID ${request.id}` }).setTimestamp();
 }
 
-function contributorsEmbed(rows, total, cfg) {
+function contributorsEmbed(rows, total, scope) {
   const lines = rows.map(
-    (row) => `<@${row.discord_id}> - [${row.github_login}](https://github.com/${row.github_login})`,
+    (row) =>
+      `<@${row.discord_id}> - [${row.github_login}](https://github.com/${row.github_login}) in ${row.repository_owner}/${row.repository_name}`,
   );
   const description =
     lines.length > 0 ? lines.join("\n") : "No contributors have been approved yet.";
-  const footer = `${total} contributor${total === 1 ? "" : "s"} in ${cfg.owner}/${cfg.repo}`;
+  const footer = `${total} contributor${total === 1 ? "" : "s"} in ${scope}`;
   return notice("Contributors", description, COLOR.info).setFooter({ text: footer });
+}
+
+const ENABLED_LABEL = ["Disabled", "Enabled"];
+
+function repositoryListEmbed(rows) {
+  const lines = rows.map((row) => {
+    const state = row.access_state === "ok" ? ENABLED_LABEL[row.enabled] : "Inaccessible";
+    return `**${row.owner}/${row.name}** - ${state} - <#${row.review_channel_id}>${
+      row.contributor_role_id ? ` - <@&${row.contributor_role_id}>` : ""
+    }`;
+  });
+  const description = lines.length > 0 ? lines.join("\n") : "No repositories are configured yet.";
+  return notice("Repositories", description, COLOR.info);
+}
+
+function repositoryEmbed(repository, installation, usage) {
+  const pending = (usage.counts.pending || 0) + (usage.counts.processing || 0);
+  const fields = [
+    {
+      name: "Installation",
+      value: installation ? installation.account_login : "Unknown",
+      inline: true,
+    },
+    {
+      name: "Installation Status",
+      value: installation ? installation.status : "unknown",
+      inline: true,
+    },
+    { name: "Permission Granted", value: repository.permission, inline: true },
+    { name: "Applications", value: ENABLED_LABEL[repository.enabled], inline: true },
+    { name: "GitHub Access", value: repository.access_state, inline: true },
+    { name: "Review Channel", value: `<#${repository.review_channel_id}>`, inline: true },
+    {
+      name: "Contributor Role",
+      value: repository.contributor_role_id ? `<@&${repository.contributor_role_id}>` : "None",
+      inline: true,
+    },
+    { name: "Contributors", value: String(usage.counts.approved || 0), inline: true },
+    { name: "Pending Requests", value: String(pending), inline: true },
+    { name: "Requests In History", value: String(usage.total), inline: true },
+  ];
+  return notice(
+    `${repository.owner}/${repository.name}`,
+    `Repository #${repository.id}`,
+    COLOR.info,
+  )
+    .addFields(fields)
+    .setFooter({ text: `GitHub repository ID ${repository.github_repository_id}` });
+}
+
+function installationListEmbed(rows) {
+  const lines = rows.map(
+    (row) =>
+      `**${row.account_login}** (${row.account_type}) - installation ${row.installation_id} - ${row.status} - ${row.repository_count} configured`,
+  );
+  const description = lines.length > 0 ? lines.join("\n") : "No installations are registered yet.";
+  return notice("GitHub Installations", description, COLOR.info);
 }
 
 module.exports = {
   notice,
   internalError,
   denied,
+  wrongServer,
   alreadyHandled,
   profileEmbed,
   reviewEmbed,
   contributorsEmbed,
+  repositoryListEmbed,
+  repositoryEmbed,
+  installationListEmbed,
 };

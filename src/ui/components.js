@@ -57,9 +57,9 @@ const reviewButtons = (id) => [
   ),
 ];
 
-const registerModal = () =>
+const registerModal = (repositoryId) =>
   new ModalBuilder()
-    .setCustomId(ID.registerModal)
+    .setCustomId(`${ID.registerModal}:${repositoryId}`)
     .setTitle("Contributor Registration")
     .addComponents(
       textRow({

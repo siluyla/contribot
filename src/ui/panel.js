@@ -14,9 +14,9 @@ const { COLOR, COMPONENTS_V2, ID, INVITATION_DAYS, PANEL_THUMBNAIL } = require("
 const text = (content) => new TextDisplayBuilder().setContent(content);
 const divider = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
 
-const WHY =
+const why = (repository) =>
   "## Why is the source code private?\n" +
-  "The source code of **lula** is private. It is not open source and it is not meant to be seen, " +
+  `The source code of **${repository.name}** is private. It is not open source and it is not meant to be seen, ` +
   "copied or reused outside of the team. Access is given only to people the maintainers trust, " +
   "so every request is reviewed by hand. Approval is not guaranteed and can take some time.";
 
@@ -36,14 +36,14 @@ const CONSEQUENCES =
   "Reapplying is not guaranteed.\n\n" +
   "By pressing **Register** you confirm that you have read and agree to these rules.";
 
-function beforeApplying(cfg) {
+function beforeApplying(cfg, roleName) {
   const rejected =
     cfg.cooldownSeconds > 0
       ? "Empty or copied requests may be rejected, and you can apply again after a cooldown."
       : "Empty or copied requests may be rejected.";
   const invitation = `a GitHub invitation by email that expires after ${INVITATION_DAYS} days`;
-  const approved = cfg.manageRole
-    ? `${invitation}, the **${cfg.contributorRoleName}** role here, and a direct message from the bot`
+  const approved = roleName
+    ? `${invitation}, the **${roleName}** role here, and a direct message from the bot`
     : `${invitation} and a direct message from the bot`;
   return (
     "## Before you apply\n" +
@@ -53,27 +53,30 @@ function beforeApplying(cfg) {
   );
 }
 
-function panelMessage(cfg) {
+function panelMessage(cfg, repository, roleName = "") {
   const header = new SectionBuilder()
     .addTextDisplayComponents(
       text("## Contributor Registration"),
       text(
-        `Apply for contributor access to **${cfg.owner}/${cfg.repo}**. This does not give access to any other repository.`,
+        `Apply for contributor access to **${repository.owner}/${repository.name}**. This does not give access to any other repository.`,
       ),
     )
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(PANEL_THUMBNAIL));
 
   const button = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(ID.register).setLabel("Register").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId(`${ID.register}:${repository.id}`)
+      .setLabel("Register")
+      .setStyle(ButtonStyle.Primary),
   );
 
   const container = new ContainerBuilder()
     .setAccentColor(COLOR.info)
     .addSectionComponents(header)
     .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(WHY))
+    .addTextDisplayComponents(text(why(repository)))
     .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(beforeApplying(cfg)))
+    .addTextDisplayComponents(text(beforeApplying(cfg, roleName)))
     .addSeparatorComponents(divider())
     .addTextDisplayComponents(text(RULES))
     .addSeparatorComponents(divider())
