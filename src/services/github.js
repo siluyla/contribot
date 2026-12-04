@@ -1,103 +1,121 @@
 const { AppError } = require("../utils/errors");
-const { sleep } = require("../utils/time");
-const { truncate } = require("../utils/text");
-const { GITHUB_TIMEOUT_MS, GITHUB_MAX_BODY } = require("../constants");
+const { GithubError, KIND } = require("../github/errors");
+const { createHttp } = require("../github/http");
+const { createAppAuth, createInstallationTokens } = require("../github/auth");
 
-const API_ROOT = "https://api.github.com";
 const INVITATION_MAX_PAGES = 20;
+const REPOSITORY_MAX_PAGES = 50;
+const PAGE_SIZE = 100;
 
-function createGithubClient(cfg) {
-  async function once(method, path, payload) {
-    const headers = {
-      Authorization: `Bearer ${cfg.githubToken}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "contribot",
-    };
-    let body;
-    if (payload !== undefined) {
-      headers["Content-Type"] = "application/json";
-      body = JSON.stringify(payload);
-    }
-    const res = await fetch(`${API_ROOT}${path}`, {
-      method,
-      headers,
-      body,
-      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-    });
-    const text = await res.text();
-    return { status: res.status, body: text.slice(0, GITHUB_MAX_BODY) };
+const enc = encodeURIComponent;
+
+function parse(body) {
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new GithubError(KIND.request, "github returned an unreadable response");
   }
+}
 
-  async function request(method, path, payload) {
-    const attempts = method === "GET" ? 3 : 1;
-    let lastError;
-    let last;
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      if (attempt > 0) await sleep(attempt * 500);
-      try {
-        last = await once(method, path, payload);
-        lastError = undefined;
-        if (last.status < 500) return last;
-      } catch (err) {
-        lastError = err;
-      }
+function createGithubClient({ appId, privateKey, fetchImpl, sleep, now, jitter, http, auth }) {
+  const transport = http || createHttp({ fetchImpl, sleep, now, jitter });
+  const appAuth = auth || createAppAuth({ appId, privateKey, now });
+  const tokens = createInstallationTokens({ appAuth, http: transport, now });
+
+  const collaboratorPath = (repository, login) =>
+    `/repos/${enc(repository.owner)}/${enc(repository.name)}/collaborators/${enc(login)}`;
+
+  const asInstallation = (repository) => tokens.provider(repository.installation_id);
+
+  async function paginate(path, provider, maxPages, pick) {
+    const items = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const separator = path.includes("?") ? "&" : "?";
+      const res = await transport.call(
+        "GET",
+        `${path}${separator}per_page=${PAGE_SIZE}&page=${page}`,
+        { provider },
+      );
+      const rows = pick(parse(res.body));
+      items.push(...rows);
+      if (rows.length < PAGE_SIZE) break;
     }
-    if (lastError) throw lastError;
-    return last;
+    return items;
   }
-
-  const collaboratorPath = (login) =>
-    `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/collaborators/${encodeURIComponent(login)}`;
-
-  const failure = (status, body) =>
-    new Error(`github returned status ${status}: ${truncate(body, 200)}`);
 
   return {
-    async fetchUser(login) {
-      const { status, body } = await request("GET", `/users/${encodeURIComponent(login)}`);
-      if (status === 404) throw new AppError("not_found");
-      if (status !== 200) throw failure(status, body);
-      const user = JSON.parse(body);
+    async fetchUser(installationId, login) {
+      const res = await transport.call("GET", `/users/${enc(login)}`, {
+        provider: tokens.provider(installationId),
+        tolerate: [404],
+      });
+      if (res.status === 404) throw new AppError("not_found");
+      const user = parse(res.body);
       if (user.type !== "User") throw new AppError("not_user");
       return user;
     },
 
-    async addCollaborator(login) {
-      const { status, body } = await request("PUT", collaboratorPath(login), {
-        permission: cfg.permission,
+    async addCollaborator(repository, login) {
+      const res = await transport.call("PUT", collaboratorPath(repository, login), {
+        provider: asInstallation(repository),
+        payload: { permission: repository.permission },
+        tolerate: [201, 204],
       });
-      if (status === 201) return true;
-      if (status === 204) return false;
-      throw failure(status, body);
+      return res.status === 201;
     },
 
-    async isCollaborator(login) {
-      const { status, body } = await request("GET", collaboratorPath(login));
-      if (status === 204) return true;
-      if (status === 404) return false;
-      throw failure(status, body);
+    async isCollaborator(repository, login) {
+      const res = await transport.call("GET", collaboratorPath(repository, login), {
+        provider: asInstallation(repository),
+        tolerate: [204, 404],
+      });
+      return res.status === 204;
     },
 
-    async listInvitations() {
-      const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/invitations`;
+    async listInvitations(repository) {
+      const base = `/repos/${enc(repository.owner)}/${enc(repository.name)}/invitations`;
+      const rows = await paginate(
+        base,
+        asInstallation(repository),
+        INVITATION_MAX_PAGES,
+        (data) => data,
+      );
       const invited = new Set();
-      for (let page = 1; page <= INVITATION_MAX_PAGES; page++) {
-        const { status, body } = await request("GET", `${base}?per_page=100&page=${page}`);
-        if (status !== 200) throw failure(status, body);
-        const rows = JSON.parse(body);
-        for (const row of rows) {
-          if (row.invitee && row.invitee.login) invited.add(row.invitee.login.toLowerCase());
-        }
-        if (rows.length < 100) break;
+      for (const row of rows) {
+        if (row.invitee && row.invitee.login) invited.add(row.invitee.login.toLowerCase());
       }
       return invited;
     },
 
-    async removeCollaborator(login) {
-      const { status, body } = await request("DELETE", collaboratorPath(login));
-      if (status !== 204) throw failure(status, body);
+    async removeCollaborator(repository, login) {
+      await transport.call("DELETE", collaboratorPath(repository, login), {
+        provider: asInstallation(repository),
+      });
     },
+
+    async getInstallation(installationId) {
+      const res = await transport.call("GET", `/app/installations/${enc(installationId)}`, {
+        provider: appAuth.provider,
+      });
+      return parse(res.body);
+    },
+
+    async listInstallationRepositories(installationId) {
+      const rows = await paginate(
+        "/installation/repositories",
+        tokens.provider(installationId),
+        REPOSITORY_MAX_PAGES,
+        (data) => (Array.isArray(data.repositories) ? data.repositories : []),
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        owner: row.owner.login,
+        private: Boolean(row.private),
+      }));
+    },
+
+    forgetInstallation: (installationId) => tokens.invalidate(installationId),
   };
 }
 
