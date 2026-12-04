@@ -1,10 +1,10 @@
 const { EmbedBuilder } = require("discord.js");
 const { truncate } = require("../utils/text");
 
-async function finalizeReview(ctx, client, request, label, color, reviewerId, note) {
+async function finalizeReview(ctx, client, request, repository, label, color, reviewerId, note) {
   if (!request.review_message_id) return;
   try {
-    const channel = await client.channels.fetch(ctx.cfg.reviewChannel);
+    const channel = await client.channels.fetch(repository.review_channel_id);
     const message = await channel.messages.fetch(request.review_message_id);
     if (message.embeds.length === 0) return;
     let decision = `${label} by <@${reviewerId}>`;

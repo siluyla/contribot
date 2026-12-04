@@ -10,4 +10,9 @@ function isAdmin(interaction, adminRoleId) {
   return false;
 }
 
-module.exports = { isAdmin };
+function isOperator(interaction, cfg) {
+  if (cfg.ownerIds.length > 0) return cfg.ownerIds.includes(interaction.user.id);
+  return isAdmin(interaction, cfg.adminRole);
+}
+
+module.exports = { isAdmin, isOperator };

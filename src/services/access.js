@@ -1,10 +1,15 @@
 const { resolveGuild } = require("../utils/guild");
 
-async function revokeAccess(ctx, interaction, login, record) {
-  await ctx.github.removeCollaborator(login);
+async function revokeAccess(ctx, client, repository, login, record) {
+  try {
+    await ctx.github.removeCollaborator(repository, login);
+  } catch (err) {
+    ctx.installations.noteFailure(repository, err);
+    throw err;
+  }
 
   try {
-    ctx.repo.markRemoved(login);
+    ctx.requests.markRemoved(repository.id, login);
   } catch (err) {
     ctx.logger.error("mark removed:", err);
   }
@@ -12,8 +17,8 @@ async function revokeAccess(ctx, interaction, login, record) {
   if (!record || !ctx.roles.enabled) return "skipped";
 
   try {
-    const guild = await resolveGuild(interaction);
-    return await ctx.roles.revoke(guild, record.discord_id);
+    const guild = await resolveGuild(client, repository.guild_id);
+    return await ctx.roles.revoke(guild, record.discord_id, repository.contributor_role_id);
   } catch (err) {
     ctx.logger.error("revoke role:", err);
     return "failed";

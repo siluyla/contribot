@@ -1,48 +1,54 @@
 const { COLOR } = require("../constants");
+const { AppError } = require("../utils/errors");
 
 const REASON_GRANT = "Contribot: contributor request approved";
 const REASON_REVOKE = "Contribot: contributor access removed";
+const REASON_CREATE = "Contribot: contributor role created";
 const UNKNOWN_MEMBER = 10007;
 
 function createRoleService(cfg) {
-  let cachedRoleId = cfg.contributorRoleId;
-
-  async function resolveRole(guild) {
-    if (cachedRoleId) {
-      const cached = guild.roles.cache.get(cachedRoleId);
-      if (cached) return cached;
-      const fetched = await guild.roles.fetch(cachedRoleId).catch(() => null);
-      if (fetched) return fetched;
-    }
-    const roles = await guild.roles.fetch();
-    let role = roles.find((candidate) => candidate.name === cfg.contributorRoleName);
-    if (!role) {
-      role = await guild.roles.create({
-        name: cfg.contributorRoleName,
-        color: COLOR.success,
-        mentionable: false,
-        reason: "Contribot: contributor role created",
-      });
-    }
-    cachedRoleId = role.id;
-    return role;
+  async function fetchRole(guild, roleId) {
+    const cached = guild.roles.cache.get(roleId);
+    if (cached) return cached;
+    const fetched = await guild.roles.fetch(roleId).catch(() => null);
+    if (!fetched) throw new AppError("role_not_found");
+    return fetched;
   }
 
   return {
     enabled: cfg.manageRole,
 
-    async grant(guild, userId) {
-      if (!cfg.manageRole) return { status: "disabled", name: "" };
-      const role = await resolveRole(guild);
+    async nameOf(guild, roleId) {
+      if (!cfg.manageRole || !roleId) return "";
+      try {
+        return (await fetchRole(guild, roleId)).name;
+      } catch {
+        return "";
+      }
+    },
+
+    async ensure(guild, roleId, name) {
+      if (roleId) return fetchRole(guild, roleId);
+      return guild.roles.create({
+        name,
+        color: COLOR.success,
+        mentionable: false,
+        reason: REASON_CREATE,
+      });
+    },
+
+    async grant(guild, userId, roleId) {
+      if (!cfg.manageRole || !roleId) return { status: "disabled", name: "" };
+      const role = await fetchRole(guild, roleId);
       const member = await guild.members.fetch(userId);
       if (member.roles.cache.has(role.id)) return { status: "already", name: role.name };
       await member.roles.add(role, REASON_GRANT);
       return { status: "granted", name: role.name };
     },
 
-    async revoke(guild, userId) {
-      if (!cfg.manageRole) return "disabled";
-      const role = await resolveRole(guild);
+    async revoke(guild, userId, roleId) {
+      if (!cfg.manageRole || !roleId) return "disabled";
+      const role = await fetchRole(guild, roleId);
       let member;
       try {
         member = await guild.members.fetch(userId);
